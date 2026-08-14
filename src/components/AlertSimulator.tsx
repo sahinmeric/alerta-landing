@@ -49,7 +49,7 @@ export default function AlertSimulator() {
 
   const counter = useRef(0);
   const timers = useRef<number[]>([]);
-  const logEnd = useRef<HTMLDivElement>(null);
+  const logBox = useRef<HTMLDivElement>(null);
 
   const nextId = () => ++counter.current;
 
@@ -72,8 +72,14 @@ export default function AlertSimulator() {
 
   useEffect(() => () => clearTimers(), [clearTimers]);
 
+  /* Keep the trace pinned to its newest line. Scroll the box itself rather
+     than calling scrollIntoView on a sentinel — that scrolls the nearest
+     scrollable ancestor, which on first paint is the document, and it dragged
+     every visitor down to the simulator before they'd seen the hero. */
   useEffect(() => {
-    logEnd.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    const box = logBox.current;
+    if (!box) return;
+    box.scrollTop = box.scrollHeight;
   }, [log]);
 
   const reset = useCallback(() => {
@@ -320,7 +326,10 @@ export default function AlertSimulator() {
               <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                 Backend trace
               </h3>
-              <div className="mt-3 flex-1 space-y-1.5 overflow-y-auto font-mono text-[11px] leading-relaxed">
+              <div
+                ref={logBox}
+                className="mt-3 flex-1 space-y-1.5 overflow-y-auto font-mono text-[11px] leading-relaxed"
+              >
                 {log.length === 0 && (
                   <p className="text-slate-600">
                     Waiting for a sensor event…
@@ -337,7 +346,6 @@ export default function AlertSimulator() {
                     <span className="text-slate-400">{e.text}</span>
                   </div>
                 ))}
-                <div ref={logEnd} />
               </div>
             </div>
           </div>
